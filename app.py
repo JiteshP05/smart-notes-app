@@ -5,7 +5,8 @@ import re
 import sqlite3
 import os
 
-app = Flask(__name__)
+# 🔥 IMPORTANT FIX (template + static paths)
+app = Flask(__name__, template_folder='templates', static_folder='static')
 app.secret_key = "secret123"
 
 
@@ -42,6 +43,12 @@ def init_db():
 init_db()
 
 
+# ---------------- TEST ROUTE ----------------
+@app.route('/test')
+def test():
+    return "App is working"
+
+
 # ---------------- AUTH ----------------
 
 @app.route('/')
@@ -60,9 +67,11 @@ def login():
         conn = get_connection()
         cursor = conn.cursor()
 
-        cursor.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password))
+        cursor.execute(
+            "SELECT * FROM users WHERE username=? AND password=?",
+            (username, password)
+        )
         user = cursor.fetchone()
-
         conn.close()
 
         if user:
@@ -83,7 +92,10 @@ def signup():
         conn = get_connection()
         cursor = conn.cursor()
 
-        cursor.execute("INSERT INTO users (username, password) VALUES (?, ?)", (username, password))
+        cursor.execute(
+            "INSERT INTO users (username, password) VALUES (?, ?)",
+            (username, password)
+        )
         conn.commit()
         conn.close()
 
@@ -112,7 +124,10 @@ def add_note():
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("INSERT INTO notes (content, user) VALUES (?, ?)", (content, user))
+    cursor.execute(
+        "INSERT INTO notes (content, user) VALUES (?, ?)",
+        (content, user)
+    )
     conn.commit()
     conn.close()
 
@@ -129,9 +144,11 @@ def get_notes():
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT id, content FROM notes WHERE user=?", (user,))
+    cursor.execute(
+        "SELECT id, content FROM notes WHERE user=?",
+        (user,)
+    )
     notes = cursor.fetchall()
-
     conn.close()
 
     return jsonify(notes)
@@ -172,7 +189,11 @@ def summarize():
             if word.lower() in word_freq:
                 sentence_scores[sentence] = sentence_scores.get(sentence, 0) + word_freq[word.lower()]
 
-    top_sentences = sorted(sentence_scores, key=sentence_scores.get, reverse=True)[:2]
+    top_sentences = sorted(
+        sentence_scores,
+        key=sentence_scores.get,
+        reverse=True
+    )[:2]
 
     summary = " ".join([str(s) for s in top_sentences])
 
