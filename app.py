@@ -1,25 +1,24 @@
-from flask import Flask, render_template, request, jsonify, redirect, url_for, session
+from flask import Flask, render_template, request, jsonify, redirect, session
 from textblob import TextBlob
 from collections import Counter
 import re
 import sqlite3
+import os
 
 app = Flask(__name__)
-app.secret_key = "secret123"   # needed for sessions
+app.secret_key = "secret123"
 
 
 # ---------------- DATABASE ----------------
-def init_db():
-    conn = sqlite3.connect('notes.db')
-    cursor = conn.cursor()
+DB_PATH = os.path.join(os.getcwd(), "notes.db")
 
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS notes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            content TEXT,
-            user TEXT
-        )
-    ''')
+def get_connection():
+    return sqlite3.connect(DB_PATH)
+
+
+def init_db():
+    conn = get_connection()
+    cursor = conn.cursor()
 
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS users (
@@ -29,13 +28,21 @@ def init_db():
         )
     ''')
 
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            content TEXT,
+            user TEXT
+        )
+    ''')
+
     conn.commit()
     conn.close()
 
 init_db()
 
 
-# ---------------- AUTH ROUTES ----------------
+# ---------------- AUTH ----------------
 
 @app.route('/')
 def home():
@@ -50,7 +57,7 @@ def login():
         username = request.form['username']
         password = request.form['password']
 
-        conn = sqlite3.connect('notes.db')
+        conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password))
@@ -73,7 +80,7 @@ def signup():
         username = request.form['username']
         password = request.form['password']
 
-        conn = sqlite3.connect('notes.db')
+        conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute("INSERT INTO users (username, password) VALUES (?, ?)", (username, password))
@@ -102,7 +109,7 @@ def add_note():
     content = data.get("text", "")
     user = session["user"]
 
-    conn = sqlite3.connect('notes.db')
+    conn = get_connection()
     cursor = conn.cursor()
 
     cursor.execute("INSERT INTO notes (content, user) VALUES (?, ?)", (content, user))
@@ -119,7 +126,7 @@ def get_notes():
 
     user = session["user"]
 
-    conn = sqlite3.connect('notes.db')
+    conn = get_connection()
     cursor = conn.cursor()
 
     cursor.execute("SELECT id, content FROM notes WHERE user=?", (user,))
@@ -132,17 +139,17 @@ def get_notes():
 
 @app.route('/delete_note/<int:note_id>', methods=['DELETE'])
 def delete_note(note_id):
-    conn = sqlite3.connect('notes.db')
+    conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+    cursor.execute("DELETE FROM notes WHERE id=?", (note_id,))
     conn.commit()
     conn.close()
 
     return jsonify({"message": "Deleted"})
 
 
-# ---------------- SUMMARIZE ----------------
+# ---------------- SUMMARY ----------------
 
 @app.route('/summarize', methods=['POST'])
 def summarize():
@@ -172,5 +179,8 @@ def summarize():
     return jsonify({"summary": summary})
 
 
+# ---------------- RUN ----------------
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host='0.0.0.0', port=port)
