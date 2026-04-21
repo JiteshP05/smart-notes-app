@@ -22,7 +22,7 @@ function displayNotes() {
 
         li.innerHTML = `
             ${note}
-            <button onclick="deleteNote(${index})">❌</button>
+            <button class="delete-btn" onclick="deleteNote(${note[0]})">Delete</button>
         `;
 
         list.appendChild(li);
@@ -35,6 +35,7 @@ function deleteNote(index) {
     localStorage.setItem("notes", JSON.stringify(notes));
     displayNotes();
 }
+
 
 // Call backend for summary
 async function summarizeNote() {

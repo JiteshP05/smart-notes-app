@@ -6,20 +6,28 @@
 </head>
 <body>
 
-<h1>📝 Smart Notes</h1>
+<div class="navbar">
+    <a href="/logout">Logout</a>
+</div>
 
-<textarea id="noteInput" placeholder="Write your note..."></textarea>
+<div class="container">
 
-<br>
+    <h1>📝 Smart Notes</h1>
 
-<button onclick="saveNote()">Save</button>
-<button onclick="summarizeNote()">Summarize</button>
+    <textarea id="noteInput" placeholder="Write your note..."></textarea>
 
-<h3>Summary:</h3>
-<p id="summary"></p>
+    <br>
 
-<h3>Saved Notes:</h3>
-<ul id="notesList"></ul>
+    <button onclick="saveNote()">Save</button>
+    <button onclick="summarizeNote()">Summarize</button>
+
+    <h3>Summary:</h3>
+    <p id="summary"></p>
+
+    <h3>Your Notes</h3>
+    <ul id="notesList"></ul>
+
+</div>
 
 <script src="/static/script.js"></script>
 
