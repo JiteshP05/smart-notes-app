@@ -4,8 +4,9 @@ from collections import Counter
 import re
 import sqlite3
 import os
+import bcrypt
 
-# 🔥 IMPORTANT FIX (template + static paths)
+# 🔥 IMPORTANT (fix for Render)
 app = Flask(__name__, template_folder='templates', static_folder='static')
 app.secret_key = "secret123"
 
@@ -25,7 +26,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT,
-            password TEXT
+            password BLOB
         )
     ''')
 
@@ -67,14 +68,11 @@ def login():
         conn = get_connection()
         cursor = conn.cursor()
 
-        cursor.execute(
-            "SELECT * FROM users WHERE username=? AND password=?",
-            (username, password)
-        )
+        cursor.execute("SELECT * FROM users WHERE username=?", (username,))
         user = cursor.fetchone()
         conn.close()
 
-        if user:
+        if user and bcrypt.checkpw(password.encode(), user[2]):
             session["user"] = username
             return redirect('/')
         else:
@@ -89,12 +87,14 @@ def signup():
         username = request.form['username']
         password = request.form['password']
 
+        hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
+
         conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute(
             "INSERT INTO users (username, password) VALUES (?, ?)",
-            (username, password)
+            (username, hashed)
         )
         conn.commit()
         conn.close()
